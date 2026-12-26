@@ -1,89 +1,16 @@
-## Drawing helpers: sprites by name (one PNG each in assets/sprites), the
-## isometric projection, palette colours and a few shapes Godot lacks.
+## Drawing helpers: the isometric projection, a few shapes, text, and the day's tint.
 class_name Gfx
 extends RefCounted
 
-const SPRITES := "res://assets/sprites/"
-
 # Isometric view: x and y on the ground become a diamond; ISO_K scales it.
 const ISO_K := 0.5
-## Room above the board for tall things, and the depth of its edge.
+## Room above the island for tall things, and the depth of its cliff.
 const ISO_TOP := 44.0
 const ISO_DEPTH := 30.0
 
-## Palette (DawnBringer 32 plus neon and metal tones) by the letters the sprites
-## were drawn with.
-const PAL := {
-	"k": Color8(0x22, 0x20, 0x34), "K": Color8(0x45, 0x28, 0x3c), "b": Color8(0x66, 0x39, 0x31),
-	"B": Color8(0x8f, 0x56, 0x3b), "o": Color8(0xdf, 0x71, 0x26), "s": Color8(0xd9, 0xa0, 0x66),
-	"S": Color8(0xee, 0xc3, 0x9a), "y": Color8(0xfb, 0xf2, 0x36), "g": Color8(0x99, 0xe5, 0x50),
-	"G": Color8(0x6a, 0xbe, 0x30), "D": Color8(0x37, 0x94, 0x6e), "d": Color8(0x4b, 0x69, 0x2f),
-	"E": Color8(0x52, 0x4b, 0x24), "e": Color8(0x8a, 0x6f, 0x30), "n": Color8(0x7a, 0x52, 0x14),
-	"l": Color8(0xc1, 0x8a, 0x1e), "W": Color8(0xe8, 0xb6, 0x30), "w": Color8(0xf6, 0xd5, 0x5c),
-	"f": Color8(0xff, 0xf3, 0xc4), "#": Color8(0xff, 0xff, 0xff), "r": Color8(0x9b, 0xad, 0xb7),
-	"R": Color8(0x84, 0x7e, 0x87), "x": Color8(0x69, 0x6a, 0x6a), "q": Color8(0x59, 0x56, 0x52),
-	"v": Color8(0x76, 0x42, 0x8a), "P": Color8(0xd9, 0x57, 0x63), "p": Color8(0xd7, 0x7b, 0xba),
-	"a": Color8(0xac, 0x32, 0x32), "c": Color8(0x2d, 0xe2, 0xe6), "C": Color8(0xa8, 0xf8, 0xff),
-	"m": Color8(0xff, 0x2a, 0x9d), "M": Color8(0xff, 0xa6, 0xdc), "i": Color8(0x9a, 0x5c, 0xff),
-	"h": Color8(0x1a, 0x1b, 0x26), "H": Color8(0x36, 0x39, 0x4e), "z": Color8(0xd4, 0xd8, 0xe4),
-	"Z": Color8(0x96, 0x9c, 0xb0), "j": Color8(0x5a, 0x60, 0x74), "u": Color8(0x10, 0x12, 0x22),
-	"U": Color8(0x24, 0x2a, 0x48), "t": Color8(0x24, 0x36, 0x78), "T": Color8(0x3c, 0x5c, 0xc4),
-}
-
-static var _cache := {}
-
-
-static func c(ch: String) -> Color:
-	return PAL[ch]
-
-
-static func tex(name: String) -> Texture2D:
-	if not _cache.has(name):
-		var path := SPRITES + name + ".png"
-		var t: Texture2D = load(path) if ResourceLoader.exists(path) else null
-		if t == null:
-			push_warning("Missing sprite " + path)
-			var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
-			t = ImageTexture.create_from_image(img)
-		_cache[name] = t
-	return _cache[name]
-
-
-static func size(name: String) -> Vector2:
-	return tex(name).get_size()
-
-
-## Top-left at (x, y), pixel-snapped.
-static func spr(ci: CanvasItem, name: String, x: float, y: float, flip := false, col := Color.WHITE) -> void:
-	var t := tex(name)
-	var s := t.get_size()
-	_part(ci, t, Rect2(roundf(x), roundf(y), s.x, s.y), Rect2(Vector2.ZERO, s), flip, col)
-
-
-## Draw part of a texture, mirrored left-right if `flip` (the source rows stay put).
-static func _part(ci: CanvasItem, t: Texture2D, dst: Rect2, src: Rect2, flip: bool, col: Color) -> void:
-	if flip:
-		ci.draw_set_transform(Vector2(2.0 * dst.position.x + dst.size.x, 0), 0.0, Vector2(-1, 1))
-		ci.draw_texture_rect_region(t, dst, src, col)
-		ci.draw_set_transform(Vector2.ZERO)
-	else:
-		ci.draw_texture_rect_region(t, dst, src, col)
-
-
-## Scaled up (screen-space UI).
-static func spr_scaled(ci: CanvasItem, name: String, x: float, y: float, scale: float, col := Color.WHITE) -> void:
-	var t := tex(name)
-	ci.draw_texture_rect(t, Rect2(roundf(x), roundf(y), t.get_width() * scale, t.get_height() * scale), false, col)
-
-
-## Anchored at its bottom-centre.
-static func foot(ci: CanvasItem, name: String, x: float, y: float, flip := false, col := Color.WHITE) -> void:
-	var s := size(name)
-	spr(ci, name, x - floorf(s.x / 2.0), y - s.y, flip, col)
-
 
 # --- Isometric projection -----------------------------------------------------
-## Size of a stage's iso canvas in pixels.
+## Size of a stage's iso canvas in canvas pixels.
 static func canvas() -> Vector2:
 	var span := (World.W + World.H) * World.TILE * ISO_K
 	return Vector2(span, span * 0.5 + ISO_TOP + ISO_DEPTH)
@@ -105,37 +32,11 @@ static func uniso(q: Vector2) -> Vector2:
 
 
 # --- Shapes -------------------------------------------------------------------
-static func quad(ci: CanvasItem, a: Vector2, b: Vector2, cc: Vector2, d: Vector2, col: Color) -> void:
-	ci.draw_colored_polygon(PackedVector2Array([a, b, cc, d]), col)
-
-
-static func _ellipse_pts(cx: float, cy: float, rx: float, ry: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	var n := clampi(int(maxf(rx, ry) * 2.0), 10, 40)
-	for k in n:
-		var a := TAU * k / n
-		pts.append(Vector2(cx + cos(a) * rx, cy + sin(a) * ry))
-	return pts
-
-
-static func ellipse(ci: CanvasItem, cx: float, cy: float, rx: float, ry: float, col: Color) -> void:
-	if rx > 0.0 and ry > 0.0:
-		ci.draw_colored_polygon(_ellipse_pts(cx, cy, rx, ry), col)
-
-
 static func ellipse_lines(ci: CanvasItem, cx: float, cy: float, rx: float, ry: float, col: Color) -> void:
-	var pts := _ellipse_pts(cx, cy, rx, ry)
-	pts.append(pts[0])
-	ci.draw_polyline(pts, col, 1.0)
-
-
-## A ring from `r` outward to `r + thick` (like macroquad's draw_arc), starting
-## at `from_deg` (0 = right, clockwise) and spanning `span_deg`.
-static func arc(ci: CanvasItem, cx: float, cy: float, r: float, thick: float, col: Color, from_deg := 0.0, span_deg := 360.0) -> void:
-	if span_deg <= 0.0:
-		return
-	var a0 := deg_to_rad(from_deg)
-	ci.draw_arc(Vector2(cx, cy), r + thick / 2.0, a0, a0 + deg_to_rad(span_deg), 32, col, thick)
+	var pts := PackedVector2Array()
+	for k in 21:
+		pts.append(Vector2(cx + cos(TAU * k / 20.0) * rx, cy + sin(TAU * k / 20.0) * ry))
+	ci.draw_polyline(pts, col, 0.6, true)
 
 
 static func rect(ci: CanvasItem, x: float, y: float, w: float, h: float, col: Color) -> void:
@@ -160,9 +61,9 @@ static func text(ci: CanvasItem, t: String, x: float, y: float, size: float, col
 	ci.draw_string(font(), Vector2(x, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size), col)
 
 
-## A slow neon tint cycle: violet, neutral, magenta, cyan (90 s each). Gentle, never dark.
+## Slow time-of-day tint: morning, noon, golden hour, dusk (90 s each).
 static func day_tint(time: float) -> Color:
-	var keys := [Vector3(1.0, 0.98, 1.03), Vector3(1.0, 1.0, 1.0), Vector3(1.03, 0.96, 1.02), Vector3(0.96, 0.99, 1.04)]
+	var keys := [Vector3(1.01, 0.98, 0.97), Vector3(1.0, 1.0, 1.0), Vector3(1.04, 0.98, 0.91), Vector3(0.94, 0.93, 1.02)]
 	var t := fposmod(time / 90.0, 4.0)
 	var i := int(t)
 	var f := t - i

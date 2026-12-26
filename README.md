@@ -4,30 +4,26 @@ A relaxing, contemplative game inspired by Terra Nil. You are the spirit of a th
 
 It started as a fork of *Spirit of a River*: every map is **part of a computer**. The valleys are circuit boards, the streams are **golden traces**, the places are chips and sockets, and the soundtrack is **synthwave**.
 
-This is the **Godot 4.7 port** (GDScript, Compatibility renderer) of the Rust/macroquad version (v2.5), built on the architecture of the [Spirit of a River Godot port](https://github.com/video-games-spiritof/Spirit-of-a-River). It plays the same as the Rust version. It's built for modest hardware: Intel Macs, old laptops and integrated GPUs.
+It's made with **Godot 4.7** (GDScript, Compatibility renderer) and built for modest hardware: Intel Macs, old laptops and integrated GPUs.
 
 ## The look
 
-| *Spirit of a River* | *Spirit of a Thunder* |
+The game is a low-poly **hologram**: dark glass parts drawn by their glowing edges, on a board seen by a fixed camera, over a near-black background with faint scan lines. The golden current is the brightest thing on screen.
+
+| In the game | What it is |
 |---|---|
-| Dry earth | Dark, unpowered circuit board: etched copper, vias, silkscreen footprints |
-| Life spreading | Powered board: copper lights up in neon, SMD LEDs blink. Nothing grows out of it |
-| Stream | Golden trace, cell to cell, with 45° bends and pads where it ends or splits; light pulses along it |
+| Unpowered board | Dark glass with a hairline grid, dim copper and dim outlines |
+| Power spreading | Copper, vias and status lights take the region's neon. Nothing rises out of the board: every part is there from the start, and only lights up, piece by piece |
+| Stream | Golden trace with 45° bends; light races along it |
 | Spring | Gold power pad ringed with screws |
-| Boulders, plants, dry litter | Nothing: the boards are clear, with no obstacles and no loose components |
-| Pond / stone basin / reed marsh / meadow | CPU socket / power regulator / memory bank / LED matrix |
-| Grove / old tree | Capacitor bank / Tesla coil (plasma arcs once powered) |
-| Water temple | A huge CPU chip (6×6 cells): gold pads along its edges, traces in to the heat spreader, an engraved bolt that glows as it charges. No fountains |
-| Shrine / puzzle steles | Core chip / transistors |
-| Waterfall / three-waves sign / plunge pool | Ethernet port at the board's edge (once linked it fires a laser beam straight out) / Ethernet symbol whose eight pins light up / the beam from the stage before, coming in level through the back edge onto the power pad |
+| Places | CPU socket (3×2), power regulator (2×2), capacitor bank (3×3), LED matrix (3×3), Tesla coil (2×2, plasma arcs once powered), memory bank (4×3) |
+| Special parts | The huge CPU (6×6), transistors I to III, the core (a crystal between four gold pylons), the main bus (the Tigris) |
+| Links between stages | Ethernet ports that fire a level laser beam; the beam from the stage before comes in through the back edge |
 | Fade between stages | A fast data transfer: the screen darkens and streaks of light race past |
-| Island's earth layers | The board's edge: solder mask, copper and core layers, status LEDs |
-| Sky | Synthwave night with a neon grid scrolling toward the horizon |
-| Animals | None |
 
 Travel always runs across the boards, forward or back, never up or down.
 
-Each region is its own board colour, with its own neon: **marshes** teal board and green light, **plains** navy board and cyan light, **desert** purple board and magenta light, **mountains** charcoal board and violet light.
+Each region has its own neon: **marshes** green, **plains** cyan, **desert** magenta, **mountains** violet. Everything else is shared.
 
 ## Play
 
@@ -40,6 +36,7 @@ While you play, the only text is a **timer** centred at the top (`MM:SS.t`). It 
 | Travel between stages | Rest the cursor on an Ethernet sign |
 | Pause | `Space` |
 | Fullscreen | `F` or `F11` (starts fullscreen) |
+| Show the frame rate | `F3` |
 | Leave a valley | ⌂ button (top-right), or `Esc` |
 | Leave the map | Menu button, or `Esc` |
 | After the ending | Click to return to the country map |
@@ -59,7 +56,7 @@ You revitalize **Iraq, 14 cities**, from Nasiriyah to Mosul:
 3. **Samarra → Kirkuk** and **Baqubah → Sulaymaniyah**, both needed to open **Erbil**;
 4. **Erbil → Mosul**, where the journey ends by **joining the Tigris** (the main bus).
 
-The map is a circuit layout: Iraq is a board outlined in cyan, with etched copper. Every revitalized city powers up the circuitry around it, and the Tigris, the Euphrates and the Shatt al-Arab turn from dull copper into gold traces through powered land. Points: **silver pad** = not yet available, **glowing cyan** = available, **green LED** = revitalized. Hover over a point to see its name; click a cyan one to go there. Replaying a revitalized city doesn't change your progress. When all 14 are alive: "The land breathes again."
+The map is a floating wireframe of Iraq. Every revitalized city lights the mesh around it in its region's neon, and the Tigris, the Euphrates and the Shatt al-Arab turn from dull copper into golden current through powered land. Points: **pale ring** = not yet available, **pulsing cyan** = available, **LED in the region's neon** = revitalized. Hover over a point to see its name; click a cyan one to go there. Replaying a revitalized city doesn't change your progress. When all 14 are alive: "The land breathes again."
 
 **Regions.** Marshes (Nasiriyah: the memory bank), river plains (the LED matrix), western desert (Samawah, Najaf, Karbala: the power regulator) and northern mountains (Kirkuk, Sulaymaniyah, Erbil, Mosul: the capacitor bank).
 
@@ -105,7 +102,7 @@ godot --headless --path . --export-release "Linux"   build/linux/SpiritOfAThunde
 godot --headless --path . res://tests/test.tscn
 ```
 
-They check the city graph and merges, that every valley is generated with all places reachable and every ring fills in 2 s, and they **auto-play** Nasiriyah, Diwaniyah, Najaf and Mosul to the end (a small bot in `tests/autoplay.gd` finds stream paths). About half a minute.
+They check the city graph and merges, that every valley is generated with all places reachable and every ring fills in 2 s, and they **auto-play** Nasiriyah, Diwaniyah, Najaf and Mosul to the end (a small bot in `tests/autoplay.gd` finds stream paths). They also check that the 3D view lines up with the 2D grid, can show every stage of every city, and follows a whole game. About half a minute.
 
 Screenshots (needs a display, or `xvfb-run`):
 
@@ -113,24 +110,13 @@ Screenshots (needs a display, or `xvfb-run`):
 godot --path . res://tests/shot.tscn -- <city|menu|map> <seconds of auto-play> out.png [stage]
 ```
 
-## Replacing art
+## Changing the art
 
-Every sprite is **one PNG per sprite** in `assets/sprites/`, loaded by name. To repaint one, open it in your editor (Aseprite, Pixelorama…), paint over it keeping transparent pixels transparent, and save it with the same name; Godot re-imports it on its own. Sprites stand on their **bottom-centre**, so a taller one simply grows upward. A missing PNG shows nothing (with a warning) rather than crashing.
+Every part is **built in code** in `scripts/lowpoly/parts.gd`, from a few boxes, cylinders, rings and crystals. For each piece you choose:
+- `glow`: the colour it takes when powered (without one, only its edges light up, in the region's neon);
+- `when`: the progress (0 to 1) at which it lights, which is how a part wakes piece by piece.
 
-| Sprite | Used for |
-|---|---|
-| `Core`, `CoreGlow` | The core (shrine), and its glow as it powers up |
-| `Transistor` | Puzzle points |
-| `Capacitor`, `Inductor`, `DeadCap` | The capacitor bank (grove), dead then live |
-| `Coil`, `Plasma` | The Tesla coil (old tree) and its arcs |
-| `LedBar`, `BentPins`, `Pins`, `TallPins` | The LED matrix, the memory bank and the main bus |
-| `Screw`, `LitScrew` | Rings around the power pad, the CPU socket and the power regulator |
-| `EthPort`, `EthPortLit` | Ethernet ports (waterfalls) |
-| `Undo`, `Home`, `Bolt`, `Led` | HUD icons (and map markers) |
-
-Drawn in code rather than as PNGs: the board (`shaders/ground.gdshader`), the board's edge, the huge CPU (`Render.draw_cpu`), the laser beams, rings, numerals and the Ethernet sign.
-
-The palette is DawnBringer 32 plus neon and metal tones (`Gfx.PAL` in `scripts/gfx.gd`).
+The regions' neon colours are `Parts.ACCENT`. The HUD icons, the Ethernet sign and the numerals are vectors in `scripts/icons.gd`.
 
 ## Sound
 
@@ -152,22 +138,25 @@ Sound effects: square-wave bleeps as a stream grows (`drip0`–`3`), an echoing 
 | File | Role |
 |---|---|
 | `scripts/main.gd` + `scenes/main.tscn` | App: menus over a living board, save slots, options, country map, valleys; the stage viewport and lighting |
-| `scripts/valley.gd` | One valley: stages, travel along the beams, input, undo rules, puzzle sync, HUD, timer, ending, synthwave backdrop |
+| `scripts/valley.gd` | One valley: stages, travel along the beams, input, undo rules, puzzle sync, HUD, timer, ending, data-transfer effect |
 | `scripts/world.gd` | Generation: 24×24 stages, power pad, places, CPU, transistors, core, layouts per city |
 | `scripts/river.gd` | Branches and points, drawing rules, locking, puzzle holding/solving, undo |
 | `scripts/life.gd` | Places filling and powering up, power spreading over the board |
 | `scripts/effects.gd` | Particles: sparkles, falling sparks, ripples of light, the core's spark jets, smoke |
 | `scripts/country.gd` | Cities, links, regions, border and rivers |
-| `scripts/country_map.gd` | The circuit-layout map and its markers |
-| `scripts/render.gd` | Board edge, board shader parameters, y-sorted sprites, the CPU, rings, numerals, Ethernet sign, laser beams |
-| `scripts/gfx.gd` | Sprite loading and drawing, isometric projection, palette, shapes, text |
+| `scripts/country_map.gd` | The wireframe map and its markers |
+| `scripts/lowpoly/stage3d.gd` | The 3D view of a stage: board, copper, golden traces, parts. Reads the game's state, never changes it |
+| `scripts/lowpoly/parts.gd`, `mesh_kit.gd` | The electronic parts, and the tool that builds their glass and edges |
+| `scripts/lowpoly/marks.gd` | Light drawn over the board: beams, plasma, particles, rings, the background and the cursor |
+| `scripts/icons.gd` | Vector icons, Ethernet sign, roman numerals |
+| `scripts/gfx.gd` | Isometric projection, a few shapes, text |
 | `scripts/audio.gd` | Autoload `Sfx`: music layers and sound effects |
 | `scripts/save.gd` | Autoload `Saves`: 3 slots and volume |
 | `scripts/ctl.gd`, `scripts/layer.gd`, `scripts/rng.gd` | Input state, delegated drawing layers, deterministic noise |
-| `shaders/ground.gdshader` | The board, computed on the GPU from per-cell data: etched copper, powered neon, chip sockets, golden traces (from each cell's link bits), port slots, ground planes, the main bus |
-| `shaders/post.gdshader` | Lighting: glow, grading, neon tint, vignette |
+| `shaders/board.gdshader`, `copper.gdshader`, `current.gdshader` | The board's glass and grid, the etched copper lit by per-cell power, the golden traces |
+| `shaders/glass.gdshader`, `edge.gdshader` | The parts' faces, and their edges, widened on screen so lines keep the same thickness and don't flicker |
 
-**How a stage is drawn.** Each stage is drawn small (384×266 px) into a `SubViewport`, in three layers: the board's edge, its top (the shader), then sprites sorted by depth. A `TextureRect` scales it to the screen with nearest filtering and the lighting shader. The laser beams, the HUD, the timer and the menus are drawn on top at screen resolution, so the beams can reach past the board.
+**How a stage is drawn.** A fixed orthographic camera at 30° matches the 2D isometric projection exactly, so input, rings and signs work on the same grid. Nothing uses lights, shadows or textures: every shader is unlit, which keeps it cheap. The golden traces are rebuilt when a stream changes. The 3D picture is never taller than 1080 lines (`MAX_LINES` in `main.gd`), then scaled to the screen. Beams, rings, the HUD, the timer and the menus are drawn on top at screen resolution.
 
 ## Tuning knobs
 
@@ -177,10 +166,12 @@ Sound effects: square-wave bleeps as a stream grows (`drip0`–`3`), an echoing 
 | Power spreading speed | `Life.GROW_RATE` |
 | Spacing between places | `World._try_generate` |
 | Cities and links | `Country.CITIES` |
-| Board colours per region | `Render.board` |
+| Neon per region | `Parts.ACCENT` |
+| Line thickness | `width` in `shaders/edge.gdshader` |
 | Projection | `Gfx.ISO_K`, `ISO_TOP`, `ISO_DEPTH` |
 
 ## Versions
 
-- **v3.0 (now):** moved to Godot 4.7 (GDScript), on the architecture of the *Spirit of a River* Godot port: one PNG per sprite, the board computed on the GPU, synthwave sounds saved as WAVs, export presets for Windows, macOS (universal) and Linux, headless tests with an auto-playing bot.
+- **v3.1 (now):** the whole game as a low-poly hologram: 14 cities, map, icons, menus. The pixel art and its renderer are gone. `F3` shows the frame rate.
+- **v3.0:** moved to Godot 4.7 (GDScript), on the architecture of the *Spirit of a River* Godot port: one PNG per sprite, the board computed on the GPU, synthwave sounds saved as WAVs, export presets for Windows, macOS (universal) and Linux, headless tests with an auto-playing bot.
 - **v2.5 and before:** the Rust/macroquad version: v2.5 level arrival beam and no loose components; v2.4 laser beams from the ports and no obstacles; v2.3 2 s rings, breathing red timer and ending, Ethernet ports, the huge CPU, transistors; v2.2 nothing pops out of the board, the timer, "Security breached"; v2.1 the motherboard look; v2.0 golden water, no wildlife, synthwave.
