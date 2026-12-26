@@ -6,7 +6,6 @@ extends RefCounted
 ## Seconds of resting the cursor on an Ethernet sign to travel.
 const HOVER_TRAVEL := 3.0
 const TRAVEL_TIME := 1.2
-const PAINT_DT := 1.0 / 12.0
 
 enum { PLAYING, TRAVEL, ENDING }
 
@@ -18,9 +17,6 @@ class Stage:
 	var life: Life
 	var fx: Effects
 	var img: Image
-	var cells: ImageTexture
-	var link_img: Image
-	var links: ImageTexture
 
 	func _init(seed: int, layout: World.Layout) -> void:
 		world = World.generate(seed, layout)
@@ -31,9 +27,6 @@ class Stage:
 		life.refresh(world, river, 0.0)
 		fx = Effects.new(seed)
 		img = Image.create(World.W, World.H, false, Image.FORMAT_RGBA8)
-		cells = ImageTexture.create_from_image(img)
-		link_img = Image.create(World.W, World.H, false, Image.FORMAT_RGBA8)
-		links = ImageTexture.create_from_image(link_img)
 
 	## The Ethernet signs: each port (forward) and the incoming beam (back).
 	## Each is [top (iso px), to, open, fill].
@@ -65,7 +58,6 @@ var gift := false
 var end_t := 0.0
 var end_dist := PackedInt32Array()
 var end_reach := 0.0
-var _paint_acc := 0.0
 ## Seconds spent on this level: from its start until every place is alive (pauses excluded).
 var clock := 0.0
 ## The ending line is on screen (time to save).
@@ -382,7 +374,6 @@ func update(dt: float, scr: Vector2) -> void:
 				st().river.points = 0
 				cur = travel_to
 				st().river.points += carried
-				_paint_acc = PAINT_DT
 			if travel_t >= TRAVEL_TIME:
 				state = PLAYING
 		ENDING:
@@ -402,61 +393,18 @@ func update(dt: float, scr: Vector2) -> void:
 				exit = true
 
 
-## Upload the current stage's ground data to the shader (a few times a second).
-func paint_ground(mat: ShaderMaterial, dt: float, force := false) -> void:
-	_paint_acc += dt
-	if _paint_acc >= PAINT_DT or force:
-		_paint_acc = 0.0
-		var s := st()
-		Render.ground_params(mat, s.img, s.cells, s.link_img, s.links, s.world, s.river, s.life, time)
-	mat.set_shader_parameter("time_s", time)
-
-
-# --- Drawing (the stage layers draw in canvas pixels, the rest in screen pixels) ---
-func draw_island(ci: CanvasItem) -> void:
-	Render.draw_island(ci, st().world, st().life, time)
-
-
-func draw_scene(ci: CanvasItem) -> void:
-	var s := st()
+# --- Drawing (marks in canvas pixels, the rest in screen pixels) ---------------------
+## Rings, signs, sparks and arcs over the 3D picture.
+func draw_marks(ci: CanvasItem) -> void:
 	# The branching glow goes away with the ending.
-	Render.draw_scene(ci, s.world, s.river, s.life, s.fx, time, not demo and state != ENDING)
-	for sg in s.signs():
+	Marks.draw(ci, st(), time, not demo and state != ENDING)
+	for sg in st().signs():
 		var shown: float = sg[3] if not sg[2] else (hover / HOVER_TRAVEL if sg[1] == hover_to else 0.0)
-		Render.draw_eth_sign(ci, sg[0].x, sg[0].y, shown, time)
-	if state == ENDING:
-		var f := clampf((end_t - end_reach) / 3.0, 0.0, 1.0)
-		Gfx.rect(ci, 0, 0, Gfx.canvas().x, Gfx.canvas().y, Color(1.0, 0.3, 0.4, 0.06 * f))
+		Icons.ethernet(ci, sg[0].x, sg[0].y, shown, time, accent())
 
 
-## The space around the board: a synthwave night, a soft magenta glow behind
-## the board, and a neon grid scrolling toward the horizon below it.
-static func draw_backdrop(ci: CanvasItem, scr: Vector2, t: float) -> void:
-	var top := Color(0.07, 0.04, 0.15)
-	var mid := Color(0.13, 0.06, 0.22)
-	var bottom := Color(0.03, 0.03, 0.08)
-	var horizon := scr.y * 0.62
-	ci.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(scr.x, 0), Vector2(scr.x, horizon), Vector2(0, horizon)]), PackedColorArray([top, top, mid, mid]))
-	ci.draw_polygon(PackedVector2Array([Vector2(0, horizon), Vector2(scr.x, horizon), scr, Vector2(0, scr.y)]), PackedColorArray([mid, mid, bottom, bottom]))
-	var c := Vector2(scr.x / 2.0, scr.y * 0.48)
-	for k in 24:
-		ci.draw_circle(c, maxf(scr.x, scr.y) * (0.12 + k * 0.02), Color(0.95, 0.30, 0.75, 0.006))
-	# A few stars.
-	for k in 40:
-		var hx := absf(fmod(sin(k * 12.9898) * 43758.545, 1.0))
-		var hy := absf(fmod(sin(k * 78.233) * 12345.678, 1.0))
-		var tw := 0.3 + 0.3 * sin(t * 1.5 + k)
-		Gfx.rect(ci, hx * scr.x, hy * horizon * 0.9, 1.5, 1.5, Color(0.85, 0.8, 1.0, tw))
-	# The neon grid: lines from the vanishing point, and rows scrolling closer.
-	var line := Color(1.0, 0.16, 0.62, 0.22)
-	ci.draw_line(Vector2(0, horizon), Vector2(scr.x, horizon), Color(1.0, 0.3, 0.7, 0.35), 2.0)
-	for k in range(-12, 13):
-		ci.draw_line(Vector2(scr.x / 2.0 + k * scr.x * 0.02, horizon), Vector2(scr.x / 2.0 + k * scr.x * 0.12, scr.y), line, 1.0)
-	var scroll := fmod(t * 0.15, 1.0)
-	for k in 10:
-		var u := (k + scroll) / 10.0
-		var y := horizon + (scr.y - horizon) * u * u
-		ci.draw_line(Vector2(0, y), Vector2(scr.x, y), Color(line, line.a * (0.3 + u)), 1.0)
+func accent() -> Color:
+	return Parts.accent(st().world.biome)
 
 
 ## A red that slowly brightens and dims, like breathing (about 4 s a breath).
@@ -492,7 +440,7 @@ static func draw_transfer(ci: CanvasItem, scr: Vector2, u: float, t: float) -> v
 		match k % 3:
 			0: col = Color(0.91, 0.71, 0.19, a)
 			1: col = Color(0.18, 0.89, 0.90, a)
-			_: col = Color(1.0, 0.16, 0.62, a * 0.8)
+			_: col = Color(0.85, 1.0, 0.95, a * 0.8)
 		ci.draw_line(Vector2(sx, hy * scr.y), Vector2(sx + len, hy * scr.y), col, 1.0 + roundf(hw))
 	# A bright flash of the link at the deepest moment.
 	Gfx.rect(ci, 0, 0, scr.x, scr.y, Color(0.66, 0.97, 1.0, 0.18 * a * a * a))
@@ -514,8 +462,8 @@ func draw_overlay(ci: CanvasItem) -> void:
 	var s: float = f[0]
 	var off: Vector2 = f[1]
 	# Laser beams, over the screen so they can shoot far past the board.
-	for b in Render.beams(st().world):
-		Render.draw_beam(ci, off + b[0] * s, off + b[1] * s, time, b[2], s)
+	for b in Marks.beams(st().world):
+		Marks.draw_beam(ci, off + b[0] * s, off + b[1] * s, time, b[2], s)
 
 	# Travel: rushed along the beam, streaks of data flying past.
 	if state == TRAVEL:
@@ -525,14 +473,8 @@ func draw_overlay(ci: CanvasItem) -> void:
 		_draw_clock(ci)
 
 	if state == PLAYING and not demo:
-		_draw_hud(ci, s)
-		# The spirit: a small wisp of light following the cursor.
-		var m := Ctl.mouse
-		var r := 1.0 + sin(time * 4.0) * 0.5
-		var a := 1.0 if tip != -1 else 0.75
-		ci.draw_circle(m, (7.0 + r) * s, Color(0.85, 0.97, 1.0, 0.10 * a))
-		ci.draw_circle(m, (4.0 + r * 0.5) * s, Color(0.9, 1.0, 1.0, 0.22 * a))
-		Gfx.rect(ci, m.x - s, m.y - s, 2.0 * s, 2.0 * s, Color(1, 1, 1, a))
+		_draw_hud(ci)
+		Marks.draw_wisp(ci, Ctl.mouse, s, time)
 		if paused:
 			Gfx.rect(ci, 0, 0, screen.x, screen.y, Color(0.13, 0.12, 0.2, 0.25))
 
@@ -554,17 +496,18 @@ func draw_overlay(ci: CanvasItem) -> void:
 		outlined(ci, title, tx, ty, ts, breathing_red(time, fa))
 
 
-func _draw_hud(ci: CanvasItem, _s: float) -> void:
+func _draw_hud(ci: CanvasItem) -> void:
 	var u := _hud_unit()
 	var mouse := Ctl.mouse
-	var bg := Color(0.05, 0.04, 0.1, 0.45)
+	var tone := accent()
+	var bg := Color(tone * 0.07, 0.85)
 	var can_undo := may_undo() and tip == -1
-	for b in [[undo_rect(), "Undo", can_undo, 2.0 * u], [home_rect(), "Home", true, u]]:
+	for b in [[undo_rect(), "Undo", can_undo], [home_rect(), "Home", true]]:
 		var r: Rect2 = b[0]
 		var hov: bool = b[2] and r.has_point(mouse)
-		ci.draw_rect(r, Color(0.27, 0.16, 0.24, 0.6) if hov else bg)
-		var a := 0.25 if not b[2] else (1.0 if hov else 0.6)
-		Gfx.spr_scaled(ci, b[1], r.position.x + 2.0 * b[3], r.position.y + 3.0 * b[3], b[3], Color(1.0, 0.97, 0.88, a))
+		ci.draw_rect(r, Color(tone * 0.32, 0.95) if hov else bg)
+		Gfx.rect_lines(ci, r.position.x, r.position.y, r.size.x, r.size.y, maxf(u * 0.5, 1.0), Color(tone, 1.0 if hov else 0.4))
+		Icons.draw(ci, b[1], r.get_center(), r.size.x * 0.64, Color(Icons.PAPER, 0.25 if not b[2] else (1.0 if hov else 0.8)))
 	var l := 2.0 * u
 	var x0 := 19.0 * l
 	var leds := []
@@ -573,8 +516,10 @@ func _draw_hud(ci: CanvasItem, _s: float) -> void:
 			if World.is_place(x.kind):
 				leds.append(x.is_alive())
 	var points: int = st().river.points
-	Gfx.rect(ci, x0, 3.0 * l, (5.0 + leds.size() * 9.0) * l, 25.0 * l, bg)
+	var w := (5.0 + maxi(leds.size(), points) * 9.0) * l
+	Gfx.rect(ci, x0, 3.0 * l, w, 25.0 * l, bg)
+	Gfx.rect_lines(ci, x0, 3.0 * l, w, 25.0 * l, maxf(u * 0.5, 1.0), Color(tone, 0.4))
 	for k in maxi(points, 1):
-		Gfx.spr_scaled(ci, "Bolt", x0 + (3.0 + k * 9.0) * l, 6.0 * l, l, Color(1, 1, 1, 0.25) if points == 0 else Color.WHITE)
+		Icons.draw(ci, "Bolt", Vector2(x0 + (7.0 + k * 9.0) * l, 10.0 * l), 8.5 * l, Color(Icons.GOLD, 0.3 if points == 0 else 1.0), points > 0)
 	for k in leds.size():
-		Gfx.spr_scaled(ci, "Led", x0 + (3.0 + k * 9.0) * l, 17.0 * l, l, Color.WHITE if leds[k] else Color(0.35, 0.35, 0.4, 0.8))
+		Icons.draw(ci, "Led", Vector2(x0 + (7.0 + k * 9.0) * l, 21.5 * l), 8.0 * l, Color(tone, 1.0) if leds[k] else Color(Icons.PAPER, 0.35), leds[k])
