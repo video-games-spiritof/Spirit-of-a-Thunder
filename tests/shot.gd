@@ -1,5 +1,5 @@
 ## Screenshots for checking the look:
-## godot --path . res://tests/shot.tscn -- <city|menu|map> <seconds of play> <out.png> [stage]
+## godot --path . res://tests/shot.tscn -- <level|menu|map> <seconds of play> <out.png> [stage]
 extends Node
 
 const Auto := preload("res://tests/autoplay.gd")
@@ -18,9 +18,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	if what == "map":
 		main.progress = main.SaveScript.Slot.new(77)
-		for i in 5:
+		for i in (int(args[1]) if args.size() > 1 else 5):
 			main.progress.done[i] = true
-		main.open_country()
+		main.open_map()
 	elif what != "menu":
 		main.progress = main.SaveScript.Slot.new(77)
 		main.start_valley(int(what), false)

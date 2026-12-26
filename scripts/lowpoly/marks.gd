@@ -62,7 +62,7 @@ static func draw_beam(ci: CanvasItem, a: Vector2, b: Vector2, time: float, inwar
 # --- Over the board ---------------------------------------------------------------
 static func draw(ci: CanvasItem, stage: Valley.Stage, time: float, show_exits: bool) -> void:
 	var world := stage.world
-	var accent := Parts.accent(world.biome)
+	var accent := Parts.accent(world.zone)
 	for s in world.sites:
 		if s.kind == World.OLD_TREE and s.progress() > 0.85:
 			_arcs(ci, Gfx.iso(s.center() * T) - Vector2(0, 2.36 * 9.8), time, accent)
@@ -142,7 +142,7 @@ static func _rings(ci: CanvasItem, world: World, time: float) -> void:
 				if num > 0:
 					Icons.numeral(ci, num, q, Color(Icons.GOLD, 1.0 - f))
 			continue
-		if s.state == World.DORMANT and (s.kind == World.SHRINE or (s.kind == World.TIGRIS and not world.tigris_open)):
+		if s.state == World.DORMANT and (s.kind == World.SHRINE or (s.kind == World.BUS and not world.bus_open)):
 			# Waiting for the puzzle or the rest of the valley: a faint ring.
 			ci.draw_arc(q, r, 0, TAU, 48, Color(1, 1, 1, 0.32 * glow), 1.1, true)
 			continue
@@ -162,7 +162,7 @@ static func _rings(ci: CanvasItem, world: World, time: float) -> void:
 
 
 # --- Around it ----------------------------------------------------------------------
-## The dark around the board: a faint tint of the region, scan lines, and a slow sweep.
+## The dark around the board: a faint tint of the zone, scan lines, and a slow sweep.
 static func draw_sky(ci: CanvasItem, scr: Vector2, time: float, accent: Color) -> void:
 	var top := accent * 0.025
 	var bottom := accent * 0.17

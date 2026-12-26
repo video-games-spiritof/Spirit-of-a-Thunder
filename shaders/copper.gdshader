@@ -2,13 +2,11 @@
 // They make way for the golden traces.
 // UV: position within the run (cells). UV2.x: its half length (-1: a via,
 // -2: a small light); UV2.y: where it starts, for the light running along it.
-// CUSTOM0: the centres of the two cells it joins (0..1).
+// COLOR: its neon. CUSTOM0: the centres of the two cells it joins (0..1).
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
 
 uniform sampler2D cells : filter_nearest, repeat_disable;
-uniform vec3 accent;
-uniform vec3 hi;
 uniform float now;
 
 varying vec2 p;
@@ -36,7 +34,7 @@ void vertex() {
 void fragment() {
 	if (half_len < -1.5) {
 		float blink = sin(now * 2.0 + start * 1.7) > -0.3 ? 1.0 : 0.35;
-		ALBEDO = mix(accent * 0.12, own, power * blink);
+		ALBEDO = mix(own * 0.12, own, power * blink);
 	} else {
 		float d;
 		float core;
@@ -49,9 +47,9 @@ void fragment() {
 			core = 1.0 - smoothstep(0.045, 0.07, d);
 		}
 		float run = pow(0.5 + 0.5 * sin((start + p.x) * 1.5 - now * 2.2), 14.0);
-		vec3 lit = mix(accent, hi, half_len < 0.0 ? 0.8 : run);
+		vec3 lit = mix(own, mix(own, vec3(1.0), 0.72), half_len < 0.0 ? 0.8 : run);
 		float halo = pow(clamp(1.0 - d / 0.42, 0.0, 1.0), 2.0) * 0.26 * power;
-		ALBEDO = mix(accent, mix(accent * 0.24, lit, power), core);
+		ALBEDO = mix(own, mix(own * 0.24, lit, power), core);
 		ALPHA = max(core, halo);
 	}
 }

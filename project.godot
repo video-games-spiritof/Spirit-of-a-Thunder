@@ -5,7 +5,7 @@ config_version=5
 [application]
 
 config/name="Spirit of a Thunder"
-config/description="A contemplative game: a spark of golden current powers up the dead circuit boards of Iraq."
+config/description="A contemplative game: a spark of golden current breaches a dead computer, part by part."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/use_custom_user_dir=true

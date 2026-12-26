@@ -7,6 +7,8 @@ render_mode unshaded, cull_disabled;
 uniform vec3 accent;
 uniform float progress = 1.0;
 uniform float width = 1.7;
+// How bright an unpowered edge is.
+uniform float dim = 0.38;
 
 varying flat vec3 tone;
 
@@ -24,7 +26,7 @@ void vertex() {
 	a.xy += vec2(-d.y, d.x) * UV2.y * px / VIEWPORT_SIZE;
 	POSITION = a;
 	float on = smoothstep(COLOR.a, COLOR.a + 0.05, progress);
-	tone = mix(accent * 0.38, COLOR.rgb, on);
+	tone = mix(accent * dim, COLOR.rgb, on);
 }
 
 void fragment() {

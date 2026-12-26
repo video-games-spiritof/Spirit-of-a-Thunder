@@ -12,14 +12,14 @@ func _ready() -> void:
 	_cfg.load(PATH)
 
 
-## A slot: the seed of its valleys and which cities are revitalized.
+## A slot: the seed of its valleys and which parts are breached.
 class Slot:
 	var seed := 0
 	var done: Array[bool] = []
 
 	func _init(s := 0) -> void:
 		seed = s
-		done.resize(Country.CITY_COUNT)
+		done.resize(Machine.COUNT)
 		done.fill(false)
 
 	func count() -> int:
@@ -31,7 +31,7 @@ func load_slot(i: int) -> Slot:
 		return null
 	var s := Slot.new(_cfg.get_value("slot%d" % i, "seed"))
 	for c in _cfg.get_value("slot%d" % i, "done", []):
-		if c >= 0 and c < Country.CITY_COUNT:
+		if c >= 0 and c < Machine.COUNT:
 			s.done[c] = true
 	return s
 

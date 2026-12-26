@@ -2,7 +2,7 @@
 class_name MeshKit
 extends RefCounted
 
-## No glow: the part keeps the region's colour on its edges only.
+## No glow: the part keeps the zone's colour on its edges only.
 const NONE := Color(0, 0, 0, 0)
 
 ## The colour of ordinary edges.

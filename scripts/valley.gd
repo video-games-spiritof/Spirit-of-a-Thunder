@@ -83,7 +83,7 @@ func _init(seed: int, layouts: Array) -> void:
 
 ## A valley that is already fully alive, for the menu backdrop.
 static func make_demo(seed: int) -> Valley:
-	var g := Valley.new(seed, World.single(World.Biome.PLAINS, seed))
+	var g := Valley.new(seed, World.single(World.Zone.CORE, seed))
 	g.demo = true
 	var st: Stage = g.stages[0]
 	for s in st.world.sites:
@@ -107,16 +107,16 @@ func fit() -> Array:
 
 
 ## Each stage learns which puzzle points are held on the others, and whether
-## the Tigris may be joined (every other place alive).
+## the main bus may be joined (every other place alive).
 func _sync_puzzle() -> void:
 	var rest_alive := true
 	for s in stages:
 		for x in s.world.sites:
-			if World.is_place(x.kind) and x.kind != World.TIGRIS and not x.is_alive():
+			if World.is_place(x.kind) and x.kind != World.BUS and not x.is_alive():
 				rest_alive = false
 	var held := []
 	for s in stages:
-		s.world.tigris_open = rest_alive
+		s.world.bus_open = rest_alive
 		held.append(s.world.held_here())
 	for k in stages.size():
 		var other := []
@@ -404,7 +404,7 @@ func draw_marks(ci: CanvasItem) -> void:
 
 
 func accent() -> Color:
-	return Parts.accent(st().world.biome)
+	return Parts.accent(st().world.zone)
 
 
 ## A red that slowly brightens and dims, like breathing (about 4 s a breath).
@@ -480,12 +480,7 @@ func draw_overlay(ci: CanvasItem) -> void:
 
 	if state == ENDING and end_t > end_reach:
 		var fa := minf((end_t - end_reach) / 3.0, 1.0)
-		var tigris := false
-		for st2 in stages:
-			for x in st2.world.sites:
-				if x.kind == World.TIGRIS:
-					tigris = true
-		var title := "The Tigris flows again." if tigris else "Security breached"
+		var title := "Security breached"
 		var ts := roundf(screen.y / 14.0)
 		var width := Gfx.text_width(title, ts)
 		if width > screen.x * 0.9:

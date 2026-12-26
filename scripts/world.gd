@@ -42,14 +42,14 @@ static func nbrs4(i: int) -> Array[int]:
 
 # --- Places ----------------------------------------------------------------
 ## Kinds of site. Puzzle points are PUZZLE + their number (I = 101, II = 102…).
-enum { POND, GROVE, MEADOW, OLD_TREE, BASIN, MARSH, FALL, TEMPLE, SHRINE, TIGRIS, PUZZLE = 100 }
+enum { POND, GROVE, MEADOW, OLD_TREE, BASIN, MARSH, FALL, TEMPLE, SHRINE, BUS, PUZZLE = 100 }
 
 enum { DORMANT, FILLING, ALIVE, HELD }
 
 enum Source { SPRING, POOL }
 
-## Regions of Iraq.
-enum Biome { MARSHES, PLAINS, DESERT, MOUNTAINS }
+## Zones of the machine.
+enum Zone { MEMORY, CORE, POWER, IO }
 
 
 static func is_puzzle(k: int) -> bool:
@@ -63,7 +63,7 @@ static func puzzle_num(k: int) -> int:
 static func kind_name(k: int) -> String:
 	if is_puzzle(k):
 		return "Puzzle%d" % puzzle_num(k)
-	return ["Pond", "Grove", "Meadow", "OldTree", "Basin", "Marsh", "Fall", "Temple", "Shrine", "Tigris"][k]
+	return ["Pond", "Grove", "Meadow", "OldTree", "Basin", "Marsh", "Fall", "Temple", "Shrine", "Bus"][k]
 
 
 static func size_of(k: int) -> Vector2i:
@@ -74,7 +74,7 @@ static func size_of(k: int) -> Vector2i:
 		GROVE, MEADOW, SHRINE: return Vector2i(3, 3)
 		TEMPLE: return Vector2i(6, 6) # the huge CPU
 		MARSH: return Vector2i(4, 3)
-		TIGRIS: return Vector2i(W, 2)
+		BUS: return Vector2i(W, 2)
 	return Vector2i(2, 2) # old tree, basin, fall
 
 
@@ -90,11 +90,11 @@ static func takes_stream(k: int) -> bool:
 
 ## Branch points given when it comes alive.
 static func reward(k: int) -> int:
-	if k == FALL or k == TIGRIS or is_puzzle(k):
+	if k == FALL or k == BUS or is_puzzle(k):
 		return 0
 	if k == TEMPLE:
 		return 2 # its own branch back, plus one more
-	return 1 # (the shrine too: in Mosul it's the branch that joins the Tigris)
+	return 1 # (the shrine too: in the last level it's the branch that joins the main bus)
 
 
 ## Seconds of resting while the place comes alive.
@@ -111,7 +111,7 @@ static func bloom_radius(k: int) -> float:
 	if is_puzzle(k):
 		return 2.0
 	match k:
-		POND, TIGRIS: return 4.0
+		POND, BUS: return 4.0
 		MARSH: return 4.6
 		GROVE, MEADOW: return 4.2
 		FALL: return 2.0
@@ -159,13 +159,13 @@ class Site:
 		return out
 
 
-# --- Regions and layouts ------------------------------------------------------
-## Places that fit a region; the first one always appears.
-static func biome_places(b: int) -> Array:
+# --- Zones and layouts ------------------------------------------------------
+## Places that fit a zone; the first one always appears.
+static func zone_places(b: int) -> Array:
 	match b:
-		Biome.MARSHES: return [MARSH, POND, MEADOW, GROVE, BASIN]
-		Biome.DESERT: return [BASIN, OLD_TREE, POND, MEADOW, GROVE]
-		Biome.MOUNTAINS: return [GROVE, BASIN, MEADOW, OLD_TREE, POND]
+		Zone.MEMORY: return [MARSH, POND, MEADOW, GROVE, BASIN]
+		Zone.POWER: return [BASIN, OLD_TREE, POND, MEADOW, GROVE]
+		Zone.IO: return [GROVE, BASIN, MEADOW, OLD_TREE, POND]
 	return [MEADOW, POND, GROVE, OLD_TREE, BASIN]
 
 
@@ -173,7 +173,7 @@ static func biome_places(b: int) -> Array:
 class Layout:
 	var source: int
 	var kinds: Array
-	var biome: int
+	var zone: int
 	## The stage each waterfall leads to, in the order the falls appear in `kinds`.
 	## The first fall sits on the right-front edge, the second on the left-front edge.
 	var falls: Array = []
@@ -185,12 +185,12 @@ class Layout:
 	func _init(s: int, k: Array, b: int) -> void:
 		source = s
 		kinds = k
-		biome = b
+		zone = b
 
 
-## The region's places in a random order, its signature place first.
-static func _kinds(biome: int, rng: Rng) -> Array:
-	var v := biome_places(biome)
+## The zone's places in a random order, its signature place first.
+static func _kinds(zone: int, rng: Rng) -> Array:
+	var v := zone_places(zone)
 	var first = v.pop_front()
 	rng.shuffle(v)
 	v.push_front(first)
@@ -208,29 +208,29 @@ static func _chain(v: Array) -> Array:
 
 
 ## A single-stage valley: three places.
-static func single(biome: int, seed: int) -> Array:
+static func single(zone: int, seed: int) -> Array:
 	var rng := Rng.new(seed ^ 0x5717)
-	var kinds := _kinds(biome, rng)
+	var kinds := _kinds(zone, rng)
 	kinds.resize(3)
-	return [Layout.new(Source.SPRING, kinds, biome)]
+	return [Layout.new(Source.SPRING, kinds, zone)]
 
 
 ## Two stages linked by a waterfall: three places above, two below.
-static func two_stages(biome: int, seed: int) -> Array:
+static func two_stages(zone: int, seed: int) -> Array:
 	var rng := Rng.new(seed ^ 0x2577)
-	var k := _kinds(biome, rng)
-	return _chain([Layout.new(Source.SPRING, [k[0], k[1], k[2], FALL], biome), Layout.new(Source.POOL, [k[3], k[4]], biome)])
+	var k := _kinds(zone, rng)
+	return _chain([Layout.new(Source.SPRING, [k[0], k[1], k[2], FALL], zone), Layout.new(Source.POOL, [k[3], k[4]], zone)])
 
 
 ## Three stages: two places above; the water temple in the middle; a
 ## two-point puzzle below that awakens the shrine.
-static func three_stages(biome: int, seed: int) -> Array:
+static func three_stages(zone: int, seed: int) -> Array:
 	var rng := Rng.new(seed ^ 0x3577)
-	var k := _kinds(biome, rng)
+	var k := _kinds(zone, rng)
 	return _chain([
-		Layout.new(Source.SPRING, [k[0], k[1], FALL], biome),
-		Layout.new(Source.POOL, [TEMPLE, FALL], biome),
-		Layout.new(Source.POOL, [SHRINE, PUZZLE + 1, PUZZLE + 2], biome),
+		Layout.new(Source.SPRING, [k[0], k[1], FALL], zone),
+		Layout.new(Source.POOL, [TEMPLE, FALL], zone),
+		Layout.new(Source.POOL, [SHRINE, PUZZLE + 1, PUZZLE + 2], zone),
 	])
 
 
@@ -238,34 +238,34 @@ static func three_stages(biome: int, seed: int) -> Array:
 ## temple, whose own fall leads to puzzle point I; the left one leads to a stage
 ## with a place, points II and III, and the shrine. The temple gives two extra
 ## branches here: the three points need three.
-static func four_stages(biome: int, seed: int) -> Array:
+static func four_stages(zone: int, seed: int) -> Array:
 	var rng := Rng.new(seed ^ 0x4577)
-	var k := _kinds(biome, rng)
-	var main := Layout.new(Source.SPRING, [k[0], k[1], FALL, FALL], biome)
+	var k := _kinds(zone, rng)
+	var main := Layout.new(Source.SPRING, [k[0], k[1], FALL, FALL], zone)
 	main.falls = [1, 3]
-	var temple := Layout.new(Source.POOL, [TEMPLE, FALL], biome)
+	var temple := Layout.new(Source.POOL, [TEMPLE, FALL], zone)
 	temple.falls = [2]
 	temple.parent = 0
 	temple.temple_bonus = 1
-	var first := Layout.new(Source.POOL, [PUZZLE + 1], biome)
+	var first := Layout.new(Source.POOL, [PUZZLE + 1], zone)
 	first.parent = 1
-	var last := Layout.new(Source.POOL, [k[2], SHRINE, PUZZLE + 2, PUZZLE + 3], biome)
+	var last := Layout.new(Source.POOL, [k[2], SHRINE, PUZZLE + 2, PUZZLE + 3], zone)
 	last.parent = 0
 	return [main, temple, first, last]
 
 
-## The stages of a city's valley, by how far it sits from the start.
-static func for_city(step: int, biome: int, seed: int) -> Array:
+## The stages of a level, by how far it sits from the start.
+static func for_level(step: int, zone: int, seed: int) -> Array:
 	match step:
-		0: return single(biome, seed)
-		1: return two_stages(biome, seed)
-		2: return three_stages(biome, seed)
-	return four_stages(biome, seed)
+		0: return single(zone, seed)
+		1: return two_stages(zone, seed)
+		2: return three_stages(zone, seed)
+	return four_stages(zone, seed)
 
 
 # --- A generated stage -------------------------------------------------------------
 var seed := 0
-var biome := Biome.PLAINS
+var zone := Zone.CORE
 var source := Source.SPRING
 var site_at: PackedInt32Array
 var sites: Array = []
@@ -279,8 +279,8 @@ var temple_bonus := 0
 var held_elsewhere: Array = []
 ## How many puzzle points the whole valley has.
 var puzzle_total := 0
-## Everything else in the valley is alive: the Tigris may be joined.
-var tigris_open := false
+## Everything else in the valley is alive: the main bus may be joined.
+var bus_open := false
 
 
 static func generate(p_seed: int, layout: Layout) -> World:
@@ -297,7 +297,7 @@ static func generate(p_seed: int, layout: Layout) -> World:
 static func _try_generate(p_seed: int, layout: Layout) -> World:
 	var rng := Rng.new(p_seed)
 	var w := World.new()
-	w.biome = layout.biome
+	w.zone = layout.zone
 	w.source = layout.source
 	w.parent = layout.parent
 	w.temple_bonus = layout.temple_bonus
@@ -331,7 +331,7 @@ static func _try_generate(p_seed: int, layout: Layout) -> World:
 				# The CPU always lies in the middle of its stage.
 				x = (W - sz.x) / 2
 				y = (H - sz.y) / 2
-			elif kind == TIGRIS:
+			elif kind == BUS:
 				x = 0
 				y = 0
 			else:
@@ -340,9 +340,9 @@ static func _try_generate(p_seed: int, layout: Layout) -> World:
 			var c := Vector2(x + sz.x / 2.0, y + sz.y / 2.0)
 			var ok := c.distance_to(Vector2(sx, sy)) > spacing
 			for s in w.sites:
-				if s.kind != TIGRIS and c.distance_to(s.center()) <= spacing:
+				if s.kind != BUS and c.distance_to(s.center()) <= spacing:
 					ok = false
-			if ok or kind == TEMPLE or kind == TIGRIS:
+			if ok or kind == TEMPLE or kind == BUS:
 				var site := Site.new(kind, x, y)
 				w.sites.append(site)
 				if kind == FALL:

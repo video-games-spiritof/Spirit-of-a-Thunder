@@ -109,7 +109,7 @@ func check(world: World, tip: int, c: int) -> Array:
 		if site.state == World.DORMANT:
 			if World.is_puzzle(site.kind) and not world.puzzle_ready(World.puzzle_num(site.kind)):
 				return [Out.BLOCKED, Block.LOCKED]
-			if site.kind == World.TIGRIS and not world.tigris_open:
+			if site.kind == World.BUS and not world.bus_open:
 				return [Out.BLOCKED, Block.LOCKED]
 			if World.takes_stream(site.kind):
 				return [Out.CONNECTED, s]

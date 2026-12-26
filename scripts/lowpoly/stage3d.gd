@@ -7,7 +7,6 @@ extends Node3D
 ## Canvas pixels per unit (one unit = one cell) for the 2:1 view at 30 degrees.
 const PX := 11.3137
 const N := 24
-const DEPTH := 1.1
 const PARTS := {
 	World.POND: "Socket", World.BASIN: "Regulator", World.GROVE: "Capacitors", World.MEADOW: "LedMatrix",
 	World.OLD_TREE: "Coil", World.MARSH: "Memory", World.TEMPLE: "Cpu", World.SHRINE: "Core", World.FALL: "Port",
@@ -95,30 +94,28 @@ func _rebuild() -> void:
 	_lit.clear()
 	_born.clear()
 	var w := _stage.world
-	var accent := Parts.accent(w.biome)
+	var accent := Parts.accent(w.zone)
 	_board_mat.set_shader_parameter("accent", _rgb(accent))
-	_copper_mat.set_shader_parameter("accent", _rgb(accent))
-	_copper_mat.set_shader_parameter("hi", _rgb(accent.lerp(Color.WHITE, 0.72)))
 	_cells = null
 	_paint_cells()
 	_copper.mesh = _copper_mesh()
 
-	_place(_sides(accent), null, Vector3.ZERO)
-	_place(Parts.meshes("Pad", w.biome), null, _middle(w.spring))
+	_place(Parts.slab(N, N, accent), null, Vector3.ZERO)
+	_place(Parts.meshes("Pad", w.zone), null, _middle(w.spring))
 	for s in w.sites:
 		var c: Vector2 = s.center()
 		var o := Vector3(c.x, 0, c.y)
-		if s.kind == World.TIGRIS:
-			_place(Parts.meshes("Bus", w.biome), s, Vector3.ZERO)
+		if s.kind == World.BUS:
+			_place(Parts.meshes("Bus", w.zone), s, Vector3.ZERO)
 			continue
 		var turn := 0.0
 		if s.kind == World.FALL and s.x + s.w != N:
 			turn = -PI / 2.0
 		elif World.is_puzzle(s.kind) or s.kind == World.SHRINE:
 			turn = PI / 4.0 if World.is_puzzle(s.kind) else 0.0
-		_place(Parts.meshes("Transistor" if World.is_puzzle(s.kind) else PARTS[s.kind], w.biome), s, o, turn)
+		_place(Parts.meshes("Transistor" if World.is_puzzle(s.kind) else PARTS[s.kind], w.zone), s, o, turn)
 		for f in Effects.fountains(s):
-			_place(Parts.meshes("SparkGap", w.biome), s, Vector3(f.x, 0, f.y) / World.TILE)
+			_place(Parts.meshes("SparkGap", w.zone), s, Vector3(f.x, 0, f.y) / World.TILE)
 
 
 func _place(meshes: Array, site: World.Site, o: Vector3, turn := 0.0) -> void:
@@ -127,7 +124,7 @@ func _place(meshes: Array, site: World.Site, o: Vector3, turn := 0.0) -> void:
 		var m := MeshInstance3D.new()
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/glass.gdshader") if k == 0 else preload("res://shaders/edge.gdshader")
-		mat.set_shader_parameter("accent", _rgb(Parts.accent(_stage.world.biome)))
+		mat.set_shader_parameter("accent", _rgb(Parts.accent(_stage.world.zone)))
 		m.mesh = meshes[k]
 		m.material_override = mat
 		m.transform = Transform3D(Basis(Vector3.UP, turn), o)
@@ -143,22 +140,6 @@ static func _middle(i: int) -> Vector3:
 	return Vector3(World.cx(i) + 0.5, 0, World.cy(i) + 0.5)
 
 
-## The board's two visible sides: layers of glass outlined in neon.
-func _sides(accent: Color) -> Array:
-	var k := MeshKit.new()
-	k.accent = accent
-	var y := 0.0
-	for l in [[0.2, 0.0, 0.10], [0.12, 0.06, 0.16], [0.42, 0.0, 0.05], [0.36, 0.22, 0.03]]:
-		var a := Vector3(-l[1] * 0.5 + N / 2.0, y - l[0] / 2.0, -l[1] * 0.5 + N / 2.0)
-		k.box(Vector3(N - 0.01, l[0], N - 0.01), MeshKit.at(Vector3(N / 2.0, a.y - 0.012, N / 2.0)), MeshKit.NONE, 0.0, l[2])
-		y -= l[0]
-	for i in range(2, N, 2):
-		var d := -0.32
-		k.edge(Vector3(i, d, N), Vector3(i, -DEPTH, N), accent * 0.35)
-		k.edge(Vector3(N, d, i), Vector3(N, -DEPTH, i), accent * 0.35)
-	return [k.faces(), k.edges()]
-
-
 func _paint_cells() -> void:
 	var life := _stage.life
 	var img := _stage.img
@@ -172,62 +153,7 @@ func _paint_cells() -> void:
 		_cells.update(img)
 
 
-## Collects flat runs for the copper and current shaders.
-class Runs:
-	var v := PackedVector3Array()
-	var uv := PackedVector2Array()
-	var uv2 := PackedVector2Array()
-	var col := PackedColorArray()
-	var custom := PackedFloat32Array()
-
-	func quad(p: Array, q: Array, half: float, start: float, c: Color, data: Color) -> void:
-		for i in [0, 1, 2, 0, 2, 3]:
-			v.append(p[i])
-			uv.append(q[i])
-			uv2.append(Vector2(half, start))
-			col.append(c)
-			custom.append_array([data.r, data.g, data.b, data.a])
-
-	## A run from `a` to `b` on the board, with `reach` around it for its glow.
-	func run(a: Vector2, b: Vector2, y: float, reach: float, start: float, data: Color) -> void:
-		var m := (a + b) / 2.0
-		var h := a.distance_to(b) / 2.0
-		var d := (b - a) / maxf(h * 2.0, 0.0001)
-		var n := d.orthogonal()
-		var p := []
-		var q := []
-		for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			var l := Vector2(c.x * (h + reach), c.y * reach)
-			var g := m + d * l.x + n * l.y
-			p.append(Vector3(g.x, y, g.y))
-			q.append(l)
-		quad(p, q, h, start + h, Color.WHITE, data)
-
-	func dot(c: Vector2, y: float, reach: float, start: float, data: Color) -> void:
-		var p := []
-		var q := []
-		for k in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			p.append(Vector3(c.x + k.x * reach, y, c.y + k.y * reach))
-			q.append(k * reach)
-		quad(p, q, -1.0, start, Color.WHITE, data)
-
-	func build() -> ArrayMesh:
-		var m := ArrayMesh.new()
-		if v.is_empty():
-			return m
-		var a := []
-		a.resize(Mesh.ARRAY_MAX)
-		a[Mesh.ARRAY_VERTEX] = v
-		a[Mesh.ARRAY_TEX_UV] = uv
-		a[Mesh.ARRAY_TEX_UV2] = uv2
-		a[Mesh.ARRAY_COLOR] = col
-		a[Mesh.ARRAY_CUSTOM0] = custom
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		return m
-
-
-## Etched copper: short runs between cell centres with 45 degree bends, ending
-## in vias, and the status lights along the board's edge.
+## Etched copper, and the status lights along the board's edge.
 func _copper_mesh() -> ArrayMesh:
 	var w := _stage.world
 	var r := Runs.new()
@@ -239,44 +165,13 @@ func _copper_mesh() -> ArrayMesh:
 	for y in range(-1, 2):
 		for x in range(-1, 2):
 			used[Vector2i(World.cx(w.spring) + x, World.cy(w.spring) + y)] = true
-	var free := func(c: Vector2i) -> bool:
-		return c.x >= 0 and c.y >= 0 and c.x < N and c.y < N and not used.has(c)
-	var uv := func(c: Vector2i) -> Vector2:
-		return (Vector2(c) + Vector2(0.5, 0.5)) / N
-	const DIRS := [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]
-	for _try in 420:
-		var c := Vector2i(rng.below(N), rng.below(N))
-		if not free.call(c):
-			continue
-		var path := [c]
-		var d := rng.below(4) * 2
-		for _s in 3 + rng.below(7):
-			if rng.f() < 0.36:
-				d = (d + (1 if rng.f() < 0.5 else 7)) % 8
-			var next: Vector2i = path.back() + DIRS[d]
-			if not free.call(next) or path.has(next):
-				break
-			path.append(next)
-		if path.size() < 3:
-			continue
-		var start := rng.range_f(0.0, 40.0)
-		for i in path.size():
-			used[path[i]] = true
-			var a: Vector2 = uv.call(path[i])
-			if i > 0:
-				var b: Vector2 = uv.call(path[i - 1])
-				r.run(b * N, a * N, 0.02, 0.42, start + i, Color(b.x, b.y, a.x, a.y))
-			if i == 0 or i == path.size() - 1:
-				r.dot(a * N, 0.025, 0.42, start, Color(a.x, a.y, a.x, a.y))
+	var neon := Parts.accent(w.zone)
+	r.etch(rng, Vector2i(N, N), used, 420, func(_at): return neon)
 	for i in N:
-		for side in 2:
-			if rng.f() < 0.45:
-				continue
-			var cell := Vector2(N - 0.5, i + 0.5) / N if side == 0 else Vector2(i + 0.5, N - 0.5) / N
-			var p := []
-			for c in [Vector2(-0.12, -0.05), Vector2(0.12, -0.05), Vector2(0.12, 0.05), Vector2(-0.12, 0.05)]:
-				p.append(Vector3(N + 0.03, -0.52 + c.y, i + 0.5 + c.x) if side == 0 else Vector3(i + 0.5 + c.x, -0.52 + c.y, N + 0.03))
-			r.quad(p, [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], -2.0, i + side * 7.0, Parts.POP[i % 3], Color(cell.x, cell.y, cell.x, cell.y))
+		if rng.f() < 0.55:
+			r.light(Vector3(N + 0.03, -0.52, i + 0.5), Vector3(0, 0, 0.12), Vector2(N - 0.5, i + 0.5) / N, i, Parts.POP[i % 3])
+		if rng.f() < 0.55:
+			r.light(Vector3(i + 0.5, -0.52, N + 0.03), Vector3(0.12, 0, 0), Vector2(i + 0.5, N - 0.5) / N, i + 7.0, Parts.POP[i % 3])
 	return r.build()
 
 

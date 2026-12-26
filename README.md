@@ -1,6 +1,6 @@
 # Spirit of a Thunder (Godot)
 
-A relaxing, contemplative game inspired by Terra Nil. You are the spirit of a thunder, a spark of golden current on a dead motherboard. You drag your light along new traces to sleeping chips, wait while they power up, and grow new branches until the whole board hums again, city by city, across Iraq.
+A relaxing, contemplative game inspired by Terra Nil. You are the spirit of a thunder, a spark of golden current on a dead motherboard. You drag your light along new traces to sleeping chips, wait while they power up, and grow new branches until the whole computer is yours, part by part, from the power supply to the security chip.
 
 It started as a fork of *Spirit of a River*: every map is **part of a computer**. The valleys are circuit boards, the streams are **golden traces**, the places are chips and sockets, and the soundtrack is **synthwave**.
 
@@ -13,21 +13,21 @@ The game is a low-poly **hologram**: dark glass parts drawn by their glowing edg
 | In the game | What it is |
 |---|---|
 | Unpowered board | Dark glass with a hairline grid, dim copper and dim outlines |
-| Power spreading | Copper, vias and status lights take the region's neon. Nothing rises out of the board: every part is there from the start, and only lights up, piece by piece |
+| Power spreading | Copper, vias and status lights take the zone's neon. Nothing rises out of the board: every part is there from the start, and only lights up, piece by piece |
 | Stream | Golden trace with 45° bends; light races along it |
 | Spring | Gold power pad ringed with screws |
 | Places | CPU socket (3×2), power regulator (2×2), capacitor bank (3×3), LED matrix (3×3), Tesla coil (2×2, plasma arcs once powered), memory bank (4×3) |
-| Special parts | The huge CPU (6×6), transistors I to III, the core (a crystal between four gold pylons), the main bus (the Tigris) |
+| Special parts | The huge CPU (6×6), transistors I to III, the core (a crystal between four gold pylons), the main bus |
 | Links between stages | Ethernet ports that fire a level laser beam; the beam from the stage before comes in through the back edge |
 | Fade between stages | A fast data transfer: the screen darkens and streaks of light race past |
 
 Travel always runs across the boards, forward or back, never up or down.
 
-Each region has its own neon: **marshes** green, **plains** cyan, **desert** magenta, **mountains** violet. Everything else is shared.
+Each zone of the machine has its own neon: **power** green, **memory** magenta, **core** cyan, **inputs and outputs** violet. Everything else is shared.
 
 ## Play
 
-While you play, the only text is a **timer** centred at the top (`MM:SS.t`). It starts with the level, skips pauses, keeps running through travel between stages, and stops the moment every place is alive. It's red and breathes slowly (about 4 s a breath), like the ending line, **"Security breached"** (Mosul: "The Tigris flows again.").
+While you play, the only text is a **timer** centred at the top (`MM:SS.t`). It starts with the level, skips pauses, keeps running through travel between stages, and stops the moment every place is alive. It's red and breathes slowly (about 4 s a breath), like the ending line, **"Security breached"**.
 
 | Action | Control |
 |---|---|
@@ -39,7 +39,7 @@ While you play, the only text is a **timer** centred at the top (`MM:SS.t`). It 
 | Show the frame rate | `F3` |
 | Leave a valley | ⌂ button (top-right), or `Esc` |
 | Leave the map | Menu button, or `Esc` |
-| After the ending | Click to return to the country map |
+| After the ending | Click to return to the motherboard |
 
 **Rules**
 - You start with **one branch** (the lightning bolt, top-left). Drag a stream into a place and it locks to it; the ring fills on its own in **2 s**.
@@ -50,25 +50,25 @@ While you play, the only text is a **timer** centred at the top (`MM:SS.t`). It 
 
 ## Journey
 
-You revitalize **Iraq, 14 cities**, from Nasiriyah to Mosul:
-1. four levels in a line: **Nasiriyah → Samawah → Diwaniyah → Najaf** (1, 2, 3, then 4 stages);
-2. three branches, **Karbala**, **Hillah** and **Kut**, all needed to open **Baghdad**;
-3. **Samarra → Kirkuk** and **Baqubah → Sulaymaniyah**, both needed to open **Erbil**;
-4. **Erbil → Mosul**, where the journey ends by **joining the Tigris** (the main bus).
+You breach a **computer, in 14 parts**, in the order the current reaches them:
+1. four levels in a line: **Power supply → Voltage regulator → Clock → BIOS** (1, 2, 3, then 4 stages);
+2. three branches, **Memory**, **Chipset** and **Storage**, all needed to open the **CPU**;
+3. **Graphics card → Display output** and **USB controller → USB ports**, both needed to open the **Network card**;
+4. **Network card → Security chip**, where the journey ends by joining the **main bus**.
 
-The map is a floating wireframe of Iraq. Every revitalized city lights the mesh around it in its region's neon, and the Tigris, the Euphrates and the Shatt al-Arab turn from dull copper into golden current through powered land. Points: **pale ring** = not yet available, **pulsing cyan** = available, **LED in the region's neon** = revitalized. Hover over a point to see its name; click a cyan one to go there. Replaying a revitalized city doesn't change your progress. When all 14 are alive: "The land breathes again."
+The map is the **motherboard** itself, in 3D, with those parts on it. A breached part lights up in its zone's neon, wakes the copper around it, and sends golden current along the traces to the parts it powers. A **pulsing cyan ring** marks the parts you can enter; a faint ring, those still locked. Point at a part to see its name, click it to enter. Replaying a breached part doesn't change your progress. When all 14 are breached: "The machine is yours."
 
-**Regions.** Marshes (Nasiriyah: the memory bank), river plains (the LED matrix), western desert (Samawah, Najaf, Karbala: the power regulator) and northern mountains (Kirkuk, Sulaymaniyah, Erbil, Mosul: the capacitor bank).
+**Zones.** Each always has its signature place: power (power supply, voltage regulator, clock) the power regulator; memory (BIOS, memory, storage) the memory bank; core (chipset, CPU, security chip) the LED matrix; inputs and outputs (graphics card, display output, USB controller, USB ports, network card) the capacitor bank.
 
 **Stages.**
-- **Two stages (Samawah):** an Ethernet port on the right edge links to a second board, whose power pad the beam reaches through its back edge. Reaching the port costs your branch, refunded when you arrive. Branch points travel with you.
-- **Three stages (Diwaniyah):** first board → the **huge CPU** in the centre (it gives back two branches and powers its board in three steps: a first ring, a second ring, then everything) → a **puzzle** of transistors **I**, **II**, joined in order (white ring = its turn, red = locked, gold = held). Solving it powers the **core**.
-- **Four stages (Najaf and after):** a main board with two ports; right → CPU → transistor **I**; left → one place, transistors **II** and **III**, and the core. The puzzle spans the valley.
-- **Mosul:** the dark main bus lies along the main board's back edge; it takes a stream once everything else is alive.
+- **Two stages (Voltage regulator):** an Ethernet port on the right edge links to a second board, whose power pad the beam reaches through its back edge. Reaching the port costs your branch, refunded when you arrive. Branch points travel with you.
+- **Three stages (Clock):** first board → the **huge CPU** in the centre (it gives back two branches and powers its board in three steps: a first ring, a second ring, then everything) → a **puzzle** of transistors **I**, **II**, joined in order (white ring = its turn, red = locked, gold = held). Solving it powers the **core**.
+- **Four stages (BIOS and after):** a main board with two ports; right → CPU → transistor **I**; left → one place, transistors **II** and **III**, and the core. The puzzle spans the valley.
+- **Security chip:** the dark main bus lies along the main board's back edge; it takes a stream once everything else is alive.
 
 ## Menu and saves
 
-- **New game:** choose one of 3 journeys (overwriting a used one asks first). **Continue:** each slot shows how many cities are revitalized. **Options:** sound volume.
+- **New game:** choose one of 3 journeys (overwriting a used one asks first). **Continue:** each slot shows how many parts are breached. **Options:** sound volume.
 - **Autosave** happens the moment "Security breached" appears. Leaving a valley early doesn't save it.
 - Saves (`save.cfg`):
   - macOS: `~/Library/Application Support/spirit-of-a-thunder/`
@@ -102,21 +102,21 @@ godot --headless --path . --export-release "Linux"   build/linux/SpiritOfAThunde
 godot --headless --path . res://tests/test.tscn
 ```
 
-They check the city graph and merges, that every valley is generated with all places reachable and every ring fills in 2 s, and they **auto-play** Nasiriyah, Diwaniyah, Najaf and Mosul to the end (a small bot in `tests/autoplay.gd` finds stream paths). They also check that the 3D view lines up with the 2D grid, can show every stage of every city, and follows a whole game. About half a minute.
+They check the machine's layout (no part overlaps another, every link and merge, pointing at each part), that every valley is generated with all places reachable and every ring fills in 2 s, and they **auto-play** the power supply, the clock, the BIOS and the security chip to the end (a small bot in `tests/autoplay.gd` finds stream paths). They also check that the 3D view lines up with the 2D grid, can show every stage of every level, and follows a whole game. About half a minute.
 
 Screenshots (needs a display, or `xvfb-run`):
 
 ```sh
-godot --path . res://tests/shot.tscn -- <city|menu|map> <seconds of auto-play> out.png [stage]
+godot --path . res://tests/shot.tscn -- <level|menu|map> <seconds of auto-play, or parts breached for the map> out.png [stage]
 ```
 
 ## Changing the art
 
 Every part is **built in code** in `scripts/lowpoly/parts.gd`, from a few boxes, cylinders, rings and crystals. For each piece you choose:
-- `glow`: the colour it takes when powered (without one, only its edges light up, in the region's neon);
+- `glow`: the colour it takes when powered (without one, only its edges light up, in the zone's neon);
 - `when`: the progress (0 to 1) at which it lights, which is how a part wakes piece by piece.
 
-The regions' neon colours are `Parts.ACCENT`. The HUD icons, the Ethernet sign and the numerals are vectors in `scripts/icons.gd`.
+The zones' neon colours are `Parts.ACCENT`. The motherboard's parts are built the same way, at the end of the file. The HUD icons, the Ethernet sign and the numerals are vectors in `scripts/icons.gd`.
 
 ## Sound
 
@@ -137,15 +137,16 @@ Sound effects: square-wave bleeps as a stream grows (`drip0`–`3`), an echoing 
 
 | File | Role |
 |---|---|
-| `scripts/main.gd` + `scenes/main.tscn` | App: menus over a living board, save slots, options, country map, valleys; the stage viewport and lighting |
+| `scripts/main.gd` + `scenes/main.tscn` | App: menus over a living board, save slots, options, motherboard map, levels; the stage viewport and lighting |
 | `scripts/valley.gd` | One valley: stages, travel along the beams, input, undo rules, puzzle sync, HUD, timer, ending, data-transfer effect |
-| `scripts/world.gd` | Generation: 24×24 stages, power pad, places, CPU, transistors, core, layouts per city |
+| `scripts/world.gd` | Generation: 24×24 stages, power pad, places, CPU, transistors, core, layouts per level |
 | `scripts/river.gd` | Branches and points, drawing rules, locking, puzzle holding/solving, undo |
 | `scripts/life.gd` | Places filling and powering up, power spreading over the board |
 | `scripts/effects.gd` | Particles: sparkles, falling sparks, ripples of light, the core's spark jets, smoke |
-| `scripts/country.gd` | Cities, links, regions, border and rivers |
-| `scripts/country_map.gd` | The wireframe map and its markers |
+| `scripts/machine.gd` | The 14 parts: names, places on the motherboard, traces, links, zones |
 | `scripts/lowpoly/stage3d.gd` | The 3D view of a stage: board, copper, golden traces, parts. Reads the game's state, never changes it |
+| `scripts/lowpoly/machine_map.gd` | The motherboard map: parts, traces, spreading light, pointing, markers |
+| `scripts/lowpoly/runs.gd` | Copper and current runs, shared by the boards and the map |
 | `scripts/lowpoly/parts.gd`, `mesh_kit.gd` | The electronic parts, and the tool that builds their glass and edges |
 | `scripts/lowpoly/marks.gd` | Light drawn over the board: beams, plasma, particles, rings, the background and the cursor |
 | `scripts/icons.gd` | Vector icons, Ethernet sign, roman numerals |
@@ -165,13 +166,14 @@ Sound effects: square-wave bleeps as a stream grows (`drip0`–`3`), an echoing 
 | Fill time / power radius per place | `World.fill_time`, `World.bloom_radius` |
 | Power spreading speed | `Life.GROW_RATE` |
 | Spacing between places | `World._try_generate` |
-| Cities and links | `Country.CITIES` |
-| Neon per region | `Parts.ACCENT` |
+| Parts, places and links | `Machine.PARTS`, `Machine.BENDS` |
+| Neon per zone | `Parts.ACCENT` |
 | Line thickness | `width` in `shaders/edge.gdshader` |
 | Projection | `Gfx.ISO_K`, `ISO_TOP`, `ISO_DEPTH` |
 
 ## Versions
 
-- **v3.1 (now):** the whole game as a low-poly hologram: 14 cities, map, icons, menus. The pixel art and its renderer are gone. `F3` shows the frame rate.
+- **v3.2 (now):** the map is a 3D motherboard and the 14 levels are its parts; Iraq is gone from the game. Saves carry over.
+- **v3.1:** the whole game as a low-poly hologram: 14 cities, map, icons, menus. The pixel art and its renderer are gone. `F3` shows the frame rate.
 - **v3.0:** moved to Godot 4.7 (GDScript), on the architecture of the *Spirit of a River* Godot port: one PNG per sprite, the board computed on the GPU, synthwave sounds saved as WAVs, export presets for Windows, macOS (universal) and Linux, headless tests with an auto-playing bot.
 - **v2.5 and before:** the Rust/macroquad version: v2.5 level arrival beam and no loose components; v2.4 laser beams from the ports and no obstacles; v2.3 2 s rings, breathing red timer and ending, Ethernet ports, the huge CPU, transistors; v2.2 nothing pops out of the board, the timer, "Security breached"; v2.1 the motherboard look; v2.0 golden water, no wildlife, synthwave.

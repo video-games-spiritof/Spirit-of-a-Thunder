@@ -1,4 +1,4 @@
-## The app: menus over a living valley, save slots, options, the map of Iraq,
+## The app: menus over a living valley, save slots, options, the motherboard map,
 ## and the valleys themselves.
 extends Control
 
@@ -10,7 +10,7 @@ const INK := Color(0.08, 0.15, 0.36, 1.0)
 ## Tallest 3D picture, in pixels.
 const MAX_LINES := 1080.0
 
-enum Screen { MENU, SLOTS, OPTIONS, COUNTRY, VALLEY }
+enum Screen { MENU, SLOTS, OPTIONS, MAP, VALLEY }
 
 var screen := Screen.MENU
 var new_game := true
@@ -19,10 +19,9 @@ var demo: Valley = null
 var valley: Valley = null
 var slot := 0
 var progress = SaveScript.Slot.new(0)
-var city := 0
+var level := 0
 var replay := false
 var saved := false
-var map: CountryMap = null
 var map_hover := -1
 var slots := []
 var time := 0.0
@@ -32,6 +31,8 @@ var _ui := []
 ## The valley is drawn in 3D here, then shown on screen.
 var _viewport: SubViewport
 var _stage3d: Stage3D
+## The motherboard, shown between levels.
+var map: MachineMap
 var _picture: TextureRect
 var _marks: Node2D
 var _layers := []
@@ -54,6 +55,8 @@ func _ready() -> void:
 	add_child(_viewport)
 	_stage3d = Stage3D.new()
 	_viewport.add_child(_stage3d)
+	map = MachineMap.new()
+	_viewport.add_child(map)
 
 	_picture = TextureRect.new()
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -78,7 +81,7 @@ func _layer(parent: Node, painter: Callable) -> Node2D:
 func _view() -> Valley:
 	if screen == Screen.VALLEY:
 		return valley
-	if screen == Screen.COUNTRY:
+	if screen == Screen.MAP:
 		return null
 	return demo
 
@@ -103,27 +106,29 @@ func _process(dt: float) -> void:
 	_ui.clear()
 	match screen:
 		Screen.VALLEY: _valley_frame(dt)
-		Screen.COUNTRY: _country_frame(dt)
+		Screen.MAP: _map_frame(dt)
 		_: _menu_frame(dt)
 	_place_picture(dt)
 	for l in _layers:
 		l.queue_redraw()
 
 
-## Show the stage on screen, as large as fits.
+## Show the stage or the map on screen, as large as fits.
 func _place_picture(dt: float) -> void:
 	var v := _view()
-	_picture.visible = v != null
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if v != null else SubViewport.UPDATE_DISABLED
-	if v == null:
-		return
 	var scr := _scr()
-	var f := v.fit()
 	# Never more than MAX_LINES tall, so high-density screens stay light.
 	_viewport.size = Vector2i(scr * minf(1.0, MAX_LINES / scr.y))
-	_stage3d.show_stage(v.st(), scr / f[0], v.time, dt)
 	_picture.position = Vector2.ZERO
 	_picture.size = scr
+	_stage3d.visible = v != null
+	map.visible = v == null
+	if v == null:
+		map.show_map(scr, time, dt, map_hover)
+		return
+	var f := v.fit()
+	_stage3d.camera.make_current()
+	_stage3d.show_stage(v.st(), scr / f[0], v.time, dt)
 	_marks.position = f[1]
 	_marks.scale = Vector2.ONE * f[0]
 
@@ -166,24 +171,26 @@ static func new_seed() -> int:
 
 func start_valley(c: int, is_replay: bool) -> void:
 	demo = null
-	city = c
+	level = c
 	replay = is_replay
 	saved = false
 	var seed: int = new_seed() if is_replay else progress.seed ^ Rng.mul32(c + 1, 0x9E3779B9)
-	# Stages grow with the distance from Nasiriyah; the board follows the region;
-	# Mosul ends the journey at the Tigris (the main bus).
-	var layouts := World.for_city(Country.step(c), Country.biome(c), seed)
-	if c == Country.FINAL_CITY:
-		layouts[0].kinds.insert(0, World.TIGRIS)
+	# Stages grow with the distance from the power supply; the neon follows the
+	# zone; the security chip ends the journey at the main bus.
+	var layouts := World.for_level(Machine.step(c), Machine.zone(c), seed)
+	if c == Machine.LAST:
+		layouts[0].kinds.insert(0, World.BUS)
 	valley = Valley.new(seed, layouts)
 	valley.screen = _scr()
 	screen = Screen.VALLEY
 	_place_picture(0.0)
 
 
-func open_country() -> void:
-	map = CountryMap.new(progress.done, progress.seed & 0xFFFFFFF, _scr())
-	screen = Screen.COUNTRY
+## Show the motherboard; `fresh` is the part just breached (-1: none).
+func open_map(fresh := -1) -> void:
+	map.open(progress.done, fresh, time)
+	map_hover = -1
+	screen = Screen.MAP
 
 
 func open_slot(i: int, fresh: bool) -> void:
@@ -195,7 +202,7 @@ func open_slot(i: int, fresh: bool) -> void:
 		progress = slots[i]
 	_refresh_slots()
 	if progress.done[0]:
-		open_country()
+		open_map()
 	else:
 		start_valley(0, false)
 
@@ -205,32 +212,30 @@ func _valley_frame(dt: float) -> void:
 	if valley.finished and not saved:
 		saved = true
 		if not replay:
-			progress.done[city] = true
+			progress.done[level] = true
 			Saves.save_slot(slot, progress)
 			_refresh_slots()
 	if valley.exit:
+		var fresh := level if valley.finished and not replay else -1
 		valley = null
 		if progress.done[0]:
-			open_country()
+			open_map(fresh)
 		else:
 			screen = Screen.MENU
 
 
-func _country_frame(dt: float) -> void:
+func _map_frame(dt: float) -> void:
 	var scr := _scr()
-	if map == null or map.stale(scr):
-		map = CountryMap.new(progress.done, progress.seed & 0xFFFFFFF, scr)
 	var done: int = progress.count()
-	Sfx.update(dt, ceili(done * 5.0 / Country.CITY_COUNT), 30, false)
-	if done == Country.CITY_COUNT:
-		_text_centered("The land breathes again.", scr.y * 0.08, font_size(scr) * 1.4)
+	Sfx.update(dt, ceili(done * 5.0 / Machine.COUNT), 30, false)
+	if done == Machine.COUNT:
+		_text_centered("The machine is yours.", scr.y * 0.08, font_size(scr) * 1.4)
 	var size := font_size(scr)
 	if _button_at("Menu", Rect2(scr.x - size * 5.5, size * 0.5, size * 5.0, size * 1.6)) or Ctl.key(KEY_ESCAPE):
 		screen = Screen.MENU
-		map = null
 		return
-	map_hover = map.hovered(Ctl.mouse)
-	if map_hover != -1 and Country.unlocked(progress.done)[map_hover] and Ctl.pressed:
+	map_hover = map.hovered(Ctl.mouse, scr)
+	if map_hover != -1 and Machine.unlocked(progress.done)[map_hover] and Ctl.pressed:
 		Ctl.eat()
 		Sfx.connect_sound()
 		start_valley(map_hover, progress.done[map_hover])
@@ -276,7 +281,7 @@ func _menu_frame(dt: float) -> void:
 			_text_centered("New game" if new_game else "Continue", sh * 0.2, fs * 1.8)
 			for i in SaveScript.SLOTS:
 				var s = slots[i]
-				var label := "Journey %d  -  %d / %d cities" % [i + 1, s.count(), Country.CITY_COUNT] if s != null else "Journey %d  -  empty" % (i + 1)
+				var label := "Journey %d  -  %d / %d parts" % [i + 1, s.count(), Machine.COUNT] if s != null else "Journey %d  -  empty" % (i + 1)
 				if _button(label, sh * 0.36 + gap * i, new_game or s != null):
 					if not new_game:
 						open_slot(i, false)
@@ -315,13 +320,11 @@ func _menu_frame(dt: float) -> void:
 # --- Drawing ------------------------------------------------------------------------
 func _draw_backdrop(ci: CanvasItem) -> void:
 	Marks.draw_sky(ci, _scr(), time, _accent())
-	if screen == Screen.COUNTRY and map != null:
-		map.draw(ci, time)
 
 
-## The neon of the region on screen.
+## The neon of the zone on screen.
 func _accent() -> Color:
-	return Parts.accent(_view().st().world.biome if _view() != null else World.Biome.PLAINS)
+	return Parts.accent(_view().st().world.zone if _view() != null else World.Zone.CORE)
 
 
 func _draw_overlay(ci: CanvasItem) -> void:
@@ -329,8 +332,8 @@ func _draw_overlay(ci: CanvasItem) -> void:
 	var fs := font_size(scr)
 	if screen == Screen.VALLEY and valley != null:
 		valley.draw_overlay(ci)
-	elif screen == Screen.COUNTRY and map != null:
-		map.draw_markers(ci, progress.done, time, map_hover)
+	elif screen == Screen.MAP:
+		map.draw_markers(ci, scr, time, map_hover)
 	for w in _ui:
 		match w[0]:
 			"dim":
